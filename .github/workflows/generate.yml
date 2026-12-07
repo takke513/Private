@@ -1,0 +1,63 @@
+# 台本（Gist の URL）→ MP4 を作る。
+# GitHub の「Actions」→「台本から動画を作る」→「Run workflow」に URL を貼ってボタンを押す。
+# ※ GitHub はリポジトリの一番上の .github/workflows しか読まないので、ここに置いています。
+#   中身はすべて video-pipeline/ で動きます。
+name: 台本から動画を作る
+
+on:
+  workflow_dispatch:
+    inputs:
+      gist_url:
+        description: "台本を置いた Gist の URL"
+        required: true
+      max_sentences:
+        description: "試しに先頭の何文だけ作るか（0 = 全部）"
+        required: false
+        default: "0"
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: video-pipeline
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: video-pipeline/package-lock.json
+
+      - name: 日本語の書体と ffmpeg を入れる
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk fonts-noto-cjk-extra ffmpeg
+
+      - name: 部品を入れる
+        run: npm ci
+
+      - name: 台本 → 画面の割り当て・ナレーション
+        env:
+          GIST_URL: ${{ inputs.gist_url }}
+          MAX_SENTENCES: ${{ inputs.max_sentences }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run generate
+
+      - name: MP4 に書き出す
+        run: |
+          npx remotion browser ensure
+          npm run render
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: |
+            video-pipeline/out/video.mp4
+            video-pipeline/public/plan.json
+          retention-days: 14
