@@ -7,7 +7,7 @@ export const CHANNEL = {
   /** チャンネル名（K4 の 1. 基本設定） */
   name: "さくらのやさしいスマホ相談室",
   /** ナビゲーターの名前 */
-  navigatorName: "さくら",
+  navigatorName: "おさむ",
   /** 解説キャラクター（棒人間）の、自分だけの特徴（K5 第3章）。今は「マフラー」のみ対応 */
   characterFeature: { kind: "scarf" as const, color: "#2E7D32" },
   /** ナビゲーターの見た目（S6）。簡単な絵で描く */
