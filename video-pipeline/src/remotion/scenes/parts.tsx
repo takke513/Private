@@ -192,22 +192,45 @@ export const OsLabel: React.FC<{ os: "android" | "iphone"; style: Style }> = ({ 
   );
 };
 
-/** ナビゲーター（S6）。参考元の人物とは違う見た目（CHANNEL.navigator） */
+/** ナビゲーター（S6）。K4 の設定（穏やかで優しい男性）に合わせた見た目。参考元の人物とは違う（CHANNEL.navigator） */
 export const Navigator: React.FC<{ height: number }> = ({ height }) => {
   const n = CHANNEL.navigator;
   return (
     <svg viewBox="0 0 200 260" style={{ position: "absolute", left: "8%", bottom: 0, height }}>
-      <path d="M30 260 Q30 170 100 165 Q170 170 170 260 Z" fill={n.cardigan} />
-      <circle cx={100} cy={95} r={55} fill="#F7D9C4" />
-      <path d="M45 95 Q45 30 100 32 Q155 30 155 95 L155 120 L140 120 L140 80 Q100 70 60 80 L60 120 L45 120 Z" fill={n.hair} />
+      {/* 体：キャメル色のカーディガンと、水色のシャツの襟 */}
+      <path d="M22 260 Q24 172 100 166 Q176 172 178 260 Z" fill={n.cardigan} />
+      <path d="M78 168 L100 230 L122 168 Z" fill={n.shirt} />
+      <path d="M78 168 L92 190 L100 172 Z M122 168 L108 190 L100 172 Z" fill="#FFFFFF" opacity={0.6} />
+      <circle cx={100} cy={212} r={3} fill="#7A5535" />
+      <circle cx={100} cy={240} r={3} fill="#7A5535" />
+      {/* 首と顔・耳 */}
+      <rect x={86} y={140} width={28} height={30} fill="#F2D2B8" />
+      <circle cx={45} cy={100} r={10} fill="#F2D2B8" />
+      <circle cx={155} cy={100} r={10} fill="#F2D2B8" />
+      <ellipse cx={100} cy={98} rx={55} ry={58} fill="#F2D2B8" />
+      {/* 白髪まじりの短い髪 */}
+      <path d="M46 92 Q44 38 100 36 Q156 38 154 92 Q150 66 130 60 Q100 52 70 60 Q50 66 46 92 Z" fill={n.hair} />
+      <path d="M70 50 Q90 44 110 46 M84 56 Q104 50 128 54" stroke={n.hairHighlight} strokeWidth={3} fill="none" strokeLinecap="round" />
+      {/* やさしい眉と、目尻の下がった笑顔の目 */}
+      <g stroke="#6E6E6E" strokeWidth={4} strokeLinecap="round" fill="none">
+        <path d="M66 78 Q78 72 90 78" />
+        <path d="M110 78 Q122 72 134 78" />
+      </g>
+      <g stroke="#333333" strokeWidth={3} strokeLinecap="round" fill="none">
+        <path d="M72 100 Q80 94 88 100" />
+        <path d="M112 100 Q120 94 128 100" />
+      </g>
       {n.glasses ? (
-        <g stroke="#333333" strokeWidth={3} fill="none">
-          <circle cx={80} cy={100} r={13} />
-          <circle cx={120} cy={100} r={13} />
-          <line x1={93} y1={100} x2={107} y2={100} />
+        <g stroke="#5A4632" strokeWidth={3} fill="none">
+          <circle cx={80} cy={100} r={15} />
+          <circle cx={120} cy={100} r={15} />
+          <line x1={95} y1={100} x2={105} y2={100} />
+          <line x1={65} y1={98} x2={52} y2={95} />
+          <line x1={135} y1={98} x2={148} y2={95} />
         </g>
       ) : null}
-      <path d="M85 128 Q100 138 115 128" stroke="#A0522D" strokeWidth={3} fill="none" />
+      {/* にっこりした口 */}
+      <path d="M82 128 Q100 142 118 128" stroke="#A0522D" strokeWidth={3} fill="none" strokeLinecap="round" />
     </svg>
   );
 };

@@ -10,8 +10,18 @@ export const CHANNEL = {
   navigatorName: "おさむ",
   /** 解説キャラクター（棒人間）の、自分だけの特徴（K5 第3章）。今は「マフラー」のみ対応 */
   characterFeature: { kind: "scarf" as const, color: "#2E7D32" },
-  /** ナビゲーターの見た目（S6）。簡単な絵で描く */
-  navigator: { hair: "#2B2B2B", cardigan: "#22335C", glasses: true },
+  /**
+   * ナビゲーターの見た目（S6）。K4 の「ナビゲーター（人物画）の見た目」と同じ設定：
+   * 60代前半の穏やかで優しい男性。白髪まじりの短い髪、丸い眼鏡、水色のシャツにキャメル色のカーディガン。
+   * 簡単な絵で描く（色は K6 の実測値ではなく、キャラクター設定の色）。
+   */
+  navigator: {
+    hair: "#9A9A9A", // 白髪まじり（灰色）
+    hairHighlight: "#E6E6E6", // 白髪の筋
+    shirt: "#A9CDE8", // 水色のシャツ
+    cardigan: "#B9875A", // キャメル色のカーディガン
+    glasses: true,
+  },
   /**
    * 絵の代わりに出す「絵の説明」を画面に表示するか。
    * まずは true（あとでAIの絵や実機の録画に差し替えるときの目印）。
