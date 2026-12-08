@@ -18,7 +18,8 @@ export async function fetchScript(source: string): Promise<{ title: string; text
     Accept: "application/vnd.github+json",
     "User-Agent": "video-pipeline",
   };
-  if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  const token = process.env.GIST_TOKEN || process.env.GITHUB_TOKEN;
+  if (token) headers.Authorization = `Bearer ${token}`;
 
   // raw の URL はそのまま読む
   if (/gist\.githubusercontent\.com/.test(source)) {

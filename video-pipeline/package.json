@@ -7,7 +7,8 @@
     "render": "remotion render src/remotion/index.ts Main out/video.mp4 --props=public/plan.json",
     "studio": "remotion studio src/remotion/index.ts --props=public/plan.json",
     "style": "tsx src/generator/style-cli.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "finalize-cost": "tsx src/generator/finalize-cost.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

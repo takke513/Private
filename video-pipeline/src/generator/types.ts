@@ -29,7 +29,9 @@ export type Plan = {
   width: number;
   height: number;
   bgm: string | null;
-  assignedBy: "claude" | "rules";
+  assignedBy: "claude" | "rules" | "mixed";
+  /** 費用の見積もりと実績（npm run generate と finalize-cost が書き込む） */
+  cost?: Record<string, unknown>;
   style: import("./style.js").Style;
   scenes: PlanScene[];
 };

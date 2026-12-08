@@ -2,6 +2,13 @@
 # GitHub の「Actions」→「台本から動画を作る」→「Run workflow」に URL を貼ってボタンを押す。
 # ※ GitHub はリポジトリの一番上の .github/workflows しか読まないので、ここに置いています。
 #   中身はすべて video-pipeline/ で動きます。
+#
+# 費用を抑えるしくみ
+# - 「割り当て・音声」と「書き出し」を別のジョブに分けている。書き出しで失敗したときは、
+#   実行結果の画面の「Re-run failed jobs」で、書き出しだけをやり直せる（音声・割り当てを作り直さない）。
+# - 作った音声と割り当ては actions/cache に保存し、次の実行に引き継ぐ（失敗したときも保存する）。
+#   同じ文は二度とお金をかけて作らない。
+# - 推定費用は plan.json / cost.json と、実行結果の画面のまとめ（Summary）に出る。目安を超えそうなら黄色い警告が出る。
 name: 台本から動画を作る
 
 on:
@@ -14,15 +21,116 @@ on:
         description: "試しに先頭の何文だけ作るか（0 = 全部）"
         required: false
         default: "0"
+      claude_model:
+        description: "画面の割り当てに使う Claude のモデル"
+        required: false
+        type: choice
+        default: claude-sonnet-5-5
+        options:
+          - claude-sonnet-5-5
+          - claude-opus-5-5
+      budget_jpy:
+        description: "1本あたりの費用の目安（円）。超えそうなら警告"
+        required: false
+        default: "600"
+      stop_if_over_budget:
+        description: "見積もりが目安を超えたら、お金がかかる処理の前に止める"
+        required: false
+        type: boolean
+        default: false
+
+env:
+  BUDGET_JPY: ${{ inputs.budget_jpy }}
+  # 単価（cost.ts の初期値と同じ。プランや為替が変わったら、ここかリポジトリの Variables で変える）
+  USD_JPY: ${{ vars.USD_JPY || '160' }}
+  ELEVENLABS_USD_PER_1K_CREDITS: ${{ vars.ELEVENLABS_USD_PER_1K_CREDITS || '' }}
+  ACTIONS_USD_PER_MIN: ${{ vars.ACTIONS_USD_PER_MIN || '0' }}
 
 jobs:
   generate:
+    name: 割り当て・ナレーション
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: video-pipeline
+    steps:
+      - name: 開始時刻を記録
+        run: echo "JOB_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
+        working-directory: .
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: video-pipeline/package-lock.json
+
+      - name: ffmpeg を入れる
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: 部品を入れる
+        run: npm ci
+
+      - name: 保存済みの音声・割り当てを読み込む
+        uses: actions/cache/restore@v4
+        with:
+          path: video-pipeline/.cache
+          key: pipeline-cache-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: pipeline-cache-
+
+      - name: 台本 → 画面の割り当て・ナレーション
+        env:
+          GIST_URL: ${{ inputs.gist_url }}
+          MAX_SENTENCES: ${{ inputs.max_sentences }}
+          CLAUDE_MODEL: ${{ inputs.claude_model }}
+          STOP_IF_OVER_BUDGET: ${{ inputs.stop_if_over_budget }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run generate
+
+      # 失敗したときも、作れた分の音声・割り当てを保存する（次の実行で作り直さないため）
+      - name: 音声・割り当てを保存する
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: video-pipeline/.cache
+          key: pipeline-cache-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: 費用の記録を残す（失敗したときも）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cost-generate
+          path: video-pipeline/public/cost.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan-and-audio
+          path: video-pipeline/public/
+          retention-days: 3
+
+  render:
+    name: MP4 に書き出す
+    needs: generate
     runs-on: ubuntu-latest
     timeout-minutes: 120
     defaults:
       run:
         working-directory: video-pipeline
     steps:
+      - name: 開始時刻を記録
+        run: echo "JOB_STARTED_AT=$(date +%s)" >> "$GITHUB_ENV"
+        working-directory: .
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -39,20 +147,19 @@ jobs:
       - name: 部品を入れる
         run: npm ci
 
-      - name: 台本 → 画面の割り当て・ナレーション
-        env:
-          GIST_URL: ${{ inputs.gist_url }}
-          MAX_SENTENCES: ${{ inputs.max_sentences }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
-          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npm run generate
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan-and-audio
+          path: video-pipeline/public/
 
       - name: MP4 に書き出す
         run: |
           npx remotion browser ensure
           npm run render
+
+      - name: 費用をまとめる
+        if: always()
+        run: npm run finalize-cost
 
       - uses: actions/upload-artifact@v4
         with:
@@ -60,4 +167,5 @@ jobs:
           path: |
             video-pipeline/out/video.mp4
             video-pipeline/public/plan.json
+            video-pipeline/public/cost.json
           retention-days: 14
