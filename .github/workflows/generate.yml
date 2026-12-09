@@ -95,6 +95,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run generate
 
+      # 画面に「絵：」「画面：」の指示文が出ないこと、字幕の区切り、見出しと字幕の重なりを確かめる。
+      # 問題があればここで止まり、書き出し（お金はかからないが時間がかかる）に進まない。
+      - name: 画面の表示を検査する
+        run: npm run check
+
       # 失敗したときも、作れた分の音声・割り当てを保存する（次の実行で作り直さないため）
       - name: 音声・割り当てを保存する
         if: always()
@@ -160,6 +165,19 @@ jobs:
       - name: 費用をまとめる
         if: always()
         run: npm run finalize-cost
+
+      # 短い試し書き出し（max_sentences が 1〜20）のときだけ、2秒ごとのコマを縮小してログに残す。
+      # 動画ファイルを開かなくても、ログから表示を確かめられるようにするため。
+      - name: 試し書き出しのコマをログに残す
+        if: ${{ inputs.max_sentences != '0' && inputs.max_sentences != '' && fromJSON(inputs.max_sentences) <= 20 }}
+        run: |
+          mkdir -p out/frames
+          ffmpeg -loglevel error -i out/video.mp4 -vf "fps=1/2,scale=640:-1" -q:v 6 out/frames/f%03d.jpg
+          for f in out/frames/*.jpg; do
+            echo "FRAME-BEGIN $(basename "$f")"
+            base64 -w 0 "$f"; echo
+            echo "FRAME-END"
+          done
 
       - uses: actions/upload-artifact@v4
         with:

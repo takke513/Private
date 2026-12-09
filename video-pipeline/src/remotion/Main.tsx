@@ -1,16 +1,19 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { AbsoluteFill, Html5Audio, Series, staticFile } from "remotion";
 import type { Plan } from "../generator/types";
 import { PROVISIONAL } from "../generator/provisional";
 import { SceneView } from "./scenes/SceneView";
 import { Subtitle } from "./Subtitle";
+import { toRenderPlan } from "./render-data";
 
 export const Main: React.FC<Plan> = (plan) => {
-  const { style } = plan;
+  // 画面に出してよいものだけにしてから描く（映像指示はここで取り除かれる）
+  const r = useMemo(() => toRenderPlan(plan), [plan]);
+  const { style } = r;
   return (
     <AbsoluteFill style={{ fontFamily: PROVISIONAL.fontFamily, fontWeight: PROVISIONAL.fontWeight }}>
       <Series>
-        {plan.scenes.map((scene) => (
+        {r.scenes.map((scene) => (
           <Series.Sequence key={scene.index} durationInFrames={scene.durationInFrames}>
             <SceneView scene={scene} style={style} />
             <Subtitle chunks={scene.subtitles} durationInFrames={scene.durationInFrames} style={style} />
@@ -18,7 +21,7 @@ export const Main: React.FC<Plan> = (plan) => {
           </Series.Sequence>
         ))}
       </Series>
-      {plan.bgm ? <Html5Audio src={staticFile(plan.bgm)} loop volume={PROVISIONAL.bgmVolume} /> : null}
+      {r.bgm ? <Html5Audio src={staticFile(r.bgm)} loop volume={PROVISIONAL.bgmVolume} /> : null}
     </AbsoluteFill>
   );
 };

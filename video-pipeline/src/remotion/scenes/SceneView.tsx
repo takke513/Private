@@ -1,36 +1,39 @@
 /**
  * K5 の7種類のシーン（S1〜S7）を描く。背景色・見出し・ラベル・赤い四角などは K6 の値（style）。
+ *
+ * 画面に出す文字は「見出し」「字幕（Subtitle.tsx）」「スマホの種類のラベル」「ナビゲーターの名前」だけ。
+ * 受け取るのは RenderScene（映像指示を含まない型）なので、映像指示は描けない。
+ * 置き場所は layout.ts のゾーン：上＝見出し、中央＝絵・画面、下＝字幕。
  */
 import React from "react";
 import { AbsoluteFill } from "remotion";
-import type { PlanScene } from "../../generator/types";
 import type { Style } from "../../generator/style";
-import { PROVISIONAL } from "../../generator/provisional";
 import { CHANNEL } from "../../channel";
-import { Heading, Navigator, OsLabel, PhonePlaceholder, StickFigure, VisualNote } from "./parts";
+import type { RenderScene } from "../render-data";
+import { HEADING_LINE, zones } from "../layout";
+import { Heading, Navigator, OsLabel, PhonePlaceholder, StickFigure } from "./parts";
 
-export const SceneView: React.FC<{ scene: PlanScene; style: Style }> = ({ scene, style }) => {
+export const SceneView: React.FC<{ scene: RenderScene; style: Style }> = ({ scene, style }) => {
+  const z = zones(style);
   const H = style.height;
-  const figure = H * PROVISIONAL.characterHeightRatio;
-  const aboveSubtitle = style.subtitle.bottomMargin + style.subtitle.bandHeight;
+  const centerH = z.center.bottom - z.center.top;
+  const figureBottom = H - z.center.bottom; // 絵の足もと＝中央のゾーンの下の端（字幕と重ならない）
 
   switch (scene.scene) {
     // S1 場面イラスト（明るい場面。M-LUMA-02 の明るさ）
     case "S1":
       return (
         <AbsoluteFill style={{ background: style.bg.brightScene }}>
-          <StickFigure height={figure} x="35%" bottom={aboveSubtitle} worried />
-          <VisualNote text={scene.visual} />
+          <StickFigure height={centerH} x="50%" bottom={figureBottom} worried />
         </AbsoluteFill>
       );
 
-    // S2 図解（白い背景 M-BG-01 ＋上に大きな見出し。赤い部分を丸で囲む M-MARK-01）
+    // S2 図解（白い背景 M-BG-01 ＋上のゾーンに見出し。赤い部分を丸で囲む M-MARK-01）
     case "S2":
       return (
         <AbsoluteFill style={{ background: style.bg.diagram }}>
-          <Heading text={scene.heading} redWord={scene.redWord} style={style} circle />
-          <StickFigure height={figure * 0.8} x="20%" bottom={aboveSubtitle} />
-          <VisualNote text={scene.visual} top="35%" />
+          <Heading text={scene.heading} redWord={scene.redWord} style={style} circle top={z.heading.top} />
+          <StickFigure height={centerH} x="30%" bottom={figureBottom} />
         </AbsoluteFill>
       );
 
@@ -38,7 +41,7 @@ export const SceneView: React.FC<{ scene: PlanScene; style: Style }> = ({ scene,
     case "S3":
       return (
         <AbsoluteFill style={{ background: style.bg.screen }}>
-          <PhonePlaceholder style={style} note={scene.visual} />
+          <PhonePlaceholder style={style} />
           {scene.os !== "none" ? <OsLabel os={scene.os} style={style} /> : null}
         </AbsoluteFill>
       );
@@ -47,7 +50,7 @@ export const SceneView: React.FC<{ scene: PlanScene; style: Style }> = ({ scene,
     case "S4":
       return (
         <AbsoluteFill style={{ background: style.bg.diagram }}>
-          <PhonePlaceholder style={style} note={scene.visual} illustrated />
+          <PhonePlaceholder style={style} illustrated />
         </AbsoluteFill>
       );
 
@@ -73,40 +76,49 @@ export const SceneView: React.FC<{ scene: PlanScene; style: Style }> = ({ scene,
             style={style}
             color={style.heading.red}
             inkHeight={style.danger.inkHeight}
-            top={(style.danger.bandHeight - style.danger.inkHeight * 1.1) / 2}
+            top={(style.danger.bandHeight - style.danger.inkHeight * HEADING_LINE) / 2}
           />
-          <StickFigure height={figure} x="30%" bottom={aboveSubtitle} color="#111111" worried />
-          <VisualNote text={scene.visual} dark top="30%" />
+          <StickFigure
+            height={H - figureBottom - Math.max(z.center.top, style.danger.bandHeight + z.gap)}
+            x="50%"
+            bottom={figureBottom}
+            color="#111111"
+            worried
+          />
         </AbsoluteFill>
       );
 
-    // S6 ナビゲーター（背景 M-BG-03）
+    // S6 ナビゲーター（背景 M-BG-03）。人物は中央のゾーンの中（字幕と重ねない）。名前は中央のゾーンの右側
     case "S6":
       return (
         <AbsoluteFill style={{ background: style.bg.navigator }}>
-          <Navigator height={H * 0.8} />
+          <Navigator height={centerH} bottom={figureBottom} />
           <div
             style={{
               position: "absolute",
-              left: "45%",
-              top: "30%",
+              left: "50%",
+              top: z.center.top + centerH / 2 - style.heading.inkHeight * 0.3,
               fontSize: style.heading.inkHeight * 0.6,
+              lineHeight: 1,
               color: style.heading.black,
             }}
           >
             {CHANNEL.navigatorName}
           </div>
-          <VisualNote text={scene.visual} top="50%" />
         </AbsoluteFill>
       );
 
-    // S7 結論・設定名のカード（白い背景、見出しを大きく。赤は1か所 M-HEAD-08）
+    // S7 結論・設定名のカード（白い背景。見出しを中央のゾーンの真ん中に大きく。赤は1か所 M-HEAD-08）
     case "S7":
     default:
       return (
         <AbsoluteFill style={{ background: style.bg.diagram }}>
-          <Heading text={scene.heading} redWord={scene.redWord} style={style} top={H * 0.3} />
-          <VisualNote text={scene.visual} top="60%" />
+          <Heading
+            text={scene.heading}
+            redWord={scene.redWord}
+            style={style}
+            top={z.center.top + centerH / 2 - (style.heading.inkHeight * HEADING_LINE) / 2}
+          />
         </AbsoluteFill>
       );
   }

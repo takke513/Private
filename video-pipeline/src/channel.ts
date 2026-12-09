@@ -22,9 +22,4 @@ export const CHANNEL = {
     cardigan: "#B9875A", // キャメル色のカーディガン
     glasses: true,
   },
-  /**
-   * 絵の代わりに出す「絵の説明」を画面に表示するか。
-   * まずは true（あとでAIの絵や実機の録画に差し替えるときの目印）。
-   */
-  showVisualNotes: true,
 } as const;

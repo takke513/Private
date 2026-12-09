@@ -20,6 +20,7 @@ import { SCENE_TYPES, type SceneAssignment, type SceneType } from "./types.js";
 import type { Style } from "./style.js";
 import { hashKey, readJson, writeJson } from "./cache.js";
 import type { CostTracker } from "./cost.js";
+import { isNarrationClip } from "./heading.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const K5_PATH = path.resolve(here, "../../../youtube_script_system/knowledge/K5_映像スタイルガイド.md");
@@ -53,7 +54,7 @@ export function systemPrompt(style: Style): string {
 - scene は S1〜S7 のどれか1つ。K5 第8章「台本の段落 → シーンの決め方」の表に従う。
 - 同じシーンが長く続きすぎないようにし、K5 第7章の並び方に従う。
 - heading（画面の上の見出し）は S2・S5・S7 のときだけ書く。それ以外は空文字。
-- heading は ${style.heading.maxChars} 字以内（記号も1字）。本文の言葉を使い、本文より強い言い切りにしない。
+- heading は ${style.heading.maxChars} 字以内（記号も1字）の短いキーフレーズ（例：設定の名前、守ること、大事な言葉）。字幕にナレーションの全文が出るので、文の一部をそのまま切り取った見出しにしない（文の頭をそのまま使わない）。本文より強い言い切りにしない。
 - red_word は heading の中の一部分をそのまま抜き出す（赤くする1か所）。なければ空文字。
 - visual は、その画面に何を描くか・何を映すかを、日本語で30字以内で短く書く（あとで絵を作る人への指示）。参考元チャンネルのキャラクターや人物は描かない。
 - os は S3・S4 で、どのスマホの画面か（android / iphone）。それ以外は none。
@@ -177,32 +178,30 @@ function ruleFor(text: string, index: number, total: number): SceneAssignment {
   });
   if (index === 0) return pick("S1");
   if (index >= total - 2 || /チャンネル登録|高評価|コメント|次の動画/.test(text)) return pick("S6");
-  if (/詐欺|乗っ取|犯罪|盗|悪用|危険|怖い|高額請求/.test(text)) {
-    return pick("S5", { heading: headingFrom(text) });
-  }
+  if (/詐欺|乗っ取|犯罪|盗|悪用|危険|怖い|高額請求/.test(text)) return pick("S5");
   if (/タップ|押し|開き|選び|画面|設定|ボタン|オン|オフ|スクロール/.test(text)) {
     const os = /iPhone|アイフォン/.test(text) ? "iphone" : /Android|アンドロイド/.test(text) ? "android" : "android";
     return pick("S3", { os });
   }
-  if (/結論|まとめ|大事なのは|ポイント|必ず/.test(text)) return pick("S7", { heading: headingFrom(text) });
-  if (/なぜ|理由|仕組み|つまり|例えば|たとえ/.test(text)) return pick("S2", { heading: headingFrom(text) });
+  // 簡易ルールではキーフレーズを作れないので、見出しは付けない（ナレーションの切り抜きになるため）
+  if (/なぜ|理由|仕組み|つまり|例えば|たとえ|結論|まとめ|大事なのは|ポイント|必ず/.test(text)) return pick("S2");
   return pick(index % 3 === 0 ? "S6" : "S1");
 }
 
-function headingFrom(text: string): string {
-  return text.replace(/[。！？、\s]/g, ""); // 字数は enforce() で K6 (M-HEAD-07) に合わせて切る
-}
-
 /** K6 の値に合わせて、見出しの字数などを最後に直す（AI が守らなかった場合の保険） */
-function enforce(a: SceneAssignment, style: Style): SceneAssignment {
+function enforce(a: SceneAssignment, style: Style, sentence: string): SceneAssignment {
   const usesHeading = a.scene === "S2" || a.scene === "S5" || a.scene === "S7";
   let heading = usesHeading ? a.heading.trim() : "";
+  // 見出しがナレーションの切り抜きなら出さない（字幕と同じ文言が上下に並ぶのを防ぐ）
+  if (heading && isNarrationClip(heading, sentence)) heading = "";
   if ([...heading].length > style.heading.maxChars) {
     heading = [...heading].slice(0, style.heading.maxChars).join("");
   }
   const redWord = heading && a.redWord && heading.includes(a.redWord) ? a.redWord : "";
   const os = a.scene === "S3" || a.scene === "S4" ? (a.os === "none" ? "android" : a.os) : "none";
-  return { ...a, heading, redWord, os };
+  // 見出しがなくなった設定名カードは、図解にする（空のカードを出さない）
+  const scene = a.scene === "S7" && !heading ? "S2" : a.scene;
+  return { ...a, scene, heading, redWord, os };
 }
 
 export async function assignScenes(
@@ -212,11 +211,11 @@ export async function assignScenes(
 ): Promise<{ scenes: SceneAssignment[]; by: "claude" | "rules" | "mixed" }> {
   if (!process.env.ANTHROPIC_API_KEY) {
     console.log("  ANTHROPIC_API_KEY がないので、簡易ルールで割り当てます");
-    return { scenes: sentences.map((t, i) => enforce(ruleFor(t, i, sentences.length), style)), by: "rules" };
+    return { scenes: sentences.map((t, i) => enforce(ruleFor(t, i, sentences.length), style, t)), by: "rules" };
   }
   const { scenes, claudeCount } = await assignWithClaude(sentences, style, cost);
   const by = claudeCount === sentences.length ? "claude" : claudeCount === 0 ? "rules" : "mixed";
-  return { scenes: scenes.map((s) => enforce(s, style)), by };
+  return { scenes: scenes.map((s, i) => enforce(s, style, sentences[i])), by };
 }
 
 /** 実行前の見積もり用：Claude に送る必要がある（保存されていない）文の数と文字数 */

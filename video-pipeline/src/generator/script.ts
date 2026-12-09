@@ -60,23 +60,36 @@ export function extractBody(text: string): string {
   return text.trim();
 }
 
-/** 1文ずつに分ける（。！？ と改行で区切る。かっこの中では区切らない） */
+/**
+ * 1文ずつに分ける（。！？ で区切る。かっこの中では区切らない）。
+ * 改行は、文の終わり（。！？や閉じかっこ）のあと、または空行のときだけ区切りにする。
+ * 文の途中の改行（Gist で行が折り返されている場合など）は、前後をつなげて1文のままにする。
+ */
 export function splitSentences(body: string): string[] {
   const out: string[] = [];
   let cur = "";
   let depth = 0;
-  for (const ch of body.replace(/\r/g, "")) {
-    if (ch === "\n") {
-      if (depth === 0 && cur.trim()) {
+  const lines = body.replace(/\r/g, "").split("\n");
+  for (let li = 0; li < lines.length; li++) {
+    const line = lines[li];
+    if (!line.trim()) {
+      // 空行：段落の区切り
+      if (cur.trim()) out.push(cur.trim());
+      cur = "";
+      depth = 0;
+      continue;
+    }
+    for (const ch of line.trim()) {
+      cur += ch;
+      if ("「『（(".includes(ch)) depth++;
+      if ("」』）)".includes(ch)) depth = Math.max(0, depth - 1);
+      if (depth === 0 && "。！？!?".includes(ch)) {
         out.push(cur.trim());
         cur = "";
       }
-      continue;
     }
-    cur += ch;
-    if ("「『（(".includes(ch)) depth++;
-    if ("」』）)".includes(ch)) depth = Math.max(0, depth - 1);
-    if (depth === 0 && "。！？!?".includes(ch)) {
+    // 行の終わり：文の終わりなら区切る。そうでなければ次の行とつなげる
+    if (cur.trim() && /[。！？!?」』）)]$/.test(cur.trim()) && depth === 0) {
       out.push(cur.trim());
       cur = "";
     }
@@ -91,40 +104,5 @@ export function splitSentences(body: string): string[] {
   return merged.filter((s) => s.replace(/[\s。、！？]/g, "").length > 0);
 }
 
-/** 字幕を、1枚あたり maxChars 字以内に分ける（読点 > 助詞のあと > それ以外 の順で切れ目を選ぶ） */
-export function chunkSubtitle(text: string, maxChars: number): string[] {
-  const chars = [...text.trim()];
-  if (chars.length <= maxChars) return [chars.join("")];
-  const isKana = (c: string) => /[\u3041-\u309F]/.test(c);
-  const score = (i: number) => {
-    const prev = chars[i - 1];
-    const next = chars[i] ?? "";
-    if ("、。！？」』".includes(prev)) return 100;
-    // 助詞のあと（次がひらがなでない、または次が漢字・カタカナ）
-    if ("はがをにでともへや".includes(prev) && !isKana(next)) return 60;
-    if ("はがをにでともへや".includes(prev)) return 25;
-    // ひらがな → 漢字・カタカナ の切れ目
-    if (isKana(prev) && !isKana(next)) return 20;
-    return 0;
-  };
-  const chunks: string[] = [];
-  let start = 0;
-  while (chars.length - start > maxChars) {
-    const rest = chars.length - start;
-    const target = start + Math.ceil(rest / Math.ceil(rest / maxChars));
-    let best = start + maxChars;
-    let bestScore = -Infinity;
-    for (let i = start + 4; i <= start + maxChars; i++) {
-      if (chars.length - i < 3) continue; // 最後に短すぎる切れ端を残さない
-      const sc = score(i) - Math.abs(i - target) * 4;
-      if (sc > bestScore) {
-        bestScore = sc;
-        best = i;
-      }
-    }
-    chunks.push(chars.slice(start, best).join(""));
-    start = best;
-  }
-  chunks.push(chars.slice(start).join(""));
-  return chunks;
-}
+/** 字幕の分け方は subtitles.ts（句の切れ目で分ける） */
+export { chunkSubtitle } from "./subtitles.js";

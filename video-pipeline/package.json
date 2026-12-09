@@ -8,7 +8,8 @@
     "studio": "remotion studio src/remotion/index.ts --props=public/plan.json",
     "style": "tsx src/generator/style-cli.ts",
     "typecheck": "tsc --noEmit",
-    "finalize-cost": "tsx src/generator/finalize-cost.ts"
+    "finalize-cost": "tsx src/generator/finalize-cost.ts",
+    "check": "tsx src/check/render-check.tsx"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -21,6 +22,7 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.3.0",
     "tsx": "^4.23.0",
     "typescript": "^5.6.0"
   }

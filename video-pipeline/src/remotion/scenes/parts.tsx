@@ -1,12 +1,14 @@
 /**
  * シーンの部品。色・大きさのうち K6 にあるものは、すべて style（K6 から読んだ値）を使う。
- * 絵の位置など、K6 で未測定のレイアウトは「仮の配置」（画面に対する割合）で、作風の数値ではない。
+ * 置き場所は layout.ts のゾーン（上＝見出し、中央＝絵・画面、下＝字幕）に従い、要素どうしを重ねない。
  * 絵は今は簡単な図形で代わりに描いている（あとで AI の絵・実機の録画に差し替える前提）。
+ * 映像指示（作り手向けのメモ）は、ここでは一切受け取らない・描かない（render-data.ts で取り除いている）。
  */
 import React from "react";
 import type { Style } from "../../generator/style";
 import { PROVISIONAL } from "../../generator/provisional";
 import { CHANNEL } from "../../channel";
+import { CIRCLE_PAD_EM, HEADING_LINE, zones } from "../layout";
 
 /** 見出し。1か所だけ赤（M-HEAD-08）。大きさは M-HEAD-02、幅が M-HEAD-03 を超えるときだけ縮める */
 export const Heading: React.FC<{
@@ -30,7 +32,7 @@ export const Heading: React.FC<{
           ? {
               border: `${style.tap.stroke * PROVISIONAL.circleStrokeScale}px solid ${h.red}`,
               borderRadius: "50%",
-              padding: "0.05em 0.25em",
+              padding: `${CIRCLE_PAD_EM}em 0.25em`,
             }
           : {}),
       }}
@@ -47,7 +49,7 @@ export const Heading: React.FC<{
         right: 0,
         textAlign: "center",
         fontSize: size,
-        lineHeight: 1.1,
+        lineHeight: HEADING_LINE,
         color: color ?? h.black,
         whiteSpace: "nowrap",
       }}
@@ -64,28 +66,6 @@ export const Heading: React.FC<{
     </div>
   );
 };
-
-/** 絵の説明（あとで差し替えるための目印）。CHANNEL.showVisualNotes が true のときだけ */
-export const VisualNote: React.FC<{ text: string; dark?: boolean; top?: string }> = ({ text, dark, top }) =>
-  CHANNEL.showVisualNotes ? (
-    <div
-      style={{
-        position: "absolute",
-        top: top ?? "8%",
-        right: "3%",
-        width: "34%",
-        fontSize: 30,
-        fontWeight: 400,
-        lineHeight: 1.4,
-        color: dark ? "#DDDDDD" : "#555555",
-        border: `2px dashed ${dark ? "#888888" : "#AAAAAA"}`,
-        padding: 16,
-        background: dark ? "rgba(0,0,0,0.25)" : "rgba(255,255,255,0.6)",
-      }}
-    >
-      絵：{text}
-    </div>
-  ) : null;
 
 /** 解説キャラクター（棒人間）。自分だけの特徴（CHANNEL.characterFeature）をつける */
 export const StickFigure: React.FC<{ height: number; x: string; bottom: number; worried?: boolean; color?: string }> = ({
@@ -122,49 +102,48 @@ export const StickFigure: React.FC<{ height: number; x: string; bottom: number; 
   );
 };
 
-/** スマホの画面の代わり（実機の録画に差し替える前提）。押す場所の赤い四角は M-TAP */
-export const PhonePlaceholder: React.FC<{ style: Style; note: string; illustrated?: boolean }> = ({
-  style,
-  note,
-  illustrated,
-}) => (
-  <div
-    style={{
-      position: "absolute",
-      top: 0,
-      bottom: 0,
-      left: "50%",
-      transform: "translateX(-50%)",
-      width: style.screen.width,
-      background: illustrated ? "#FFFFFF" : "#F4F4F4",
-      border: illustrated ? "6px solid #333333" : "none",
-      boxSizing: "border-box",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      paddingTop: "12%",
-      gap: 28,
-    }}
-  >
-    {Array.from({ length: 5 }, (_, i) => (
-      <div
-        key={i}
-        style={{
-          width: "80%",
-          height: 70,
-          background: "#E2E2E2",
-          outline: i === 2 ? `${style.tap.stroke}px solid ${style.tap.color}` : "none",
-          outlineOffset: 6,
-        }}
-      />
-    ))}
-    {CHANNEL.showVisualNotes ? (
-      <div style={{ width: "80%", fontSize: 30, fontWeight: 400, color: "#666666", lineHeight: 1.4 }}>
-        画面：{note}
-      </div>
-    ) : null}
-  </div>
-);
+/**
+ * スマホの画面の代わり（実機の録画に差し替える前提）。中央のゾーンの中だけに描く。
+ * 中身は図・枠・ボタンだけ（説明の文字は出さない）。押す場所の赤い四角は M-TAP、画面の幅は M-SCR-01。
+ */
+export const PhonePlaceholder: React.FC<{ style: Style; illustrated?: boolean }> = ({ style, illustrated }) => {
+  const c = zones(style).center;
+  const h = c.bottom - c.top;
+  const rows = 5;
+  const rowH = h / (rows * 2 + 1); // 行とすき間を同じ高さにして、ゾーンの中に収める
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top: c.top,
+        height: h,
+        left: "50%",
+        transform: "translateX(-50%)",
+        width: style.screen.width,
+        background: illustrated ? "#FFFFFF" : "#F4F4F4",
+        border: illustrated ? "6px solid #333333" : "none",
+        boxSizing: "border-box",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "space-evenly",
+      }}
+    >
+      {Array.from({ length: rows }, (_, i) => (
+        <div
+          key={i}
+          style={{
+            width: "80%",
+            height: rowH,
+            background: "#E2E2E2",
+            outline: i === 2 ? `${style.tap.stroke}px solid ${style.tap.color}` : "none",
+            outlineOffset: style.tap.stroke,
+          }}
+        />
+      ))}
+    </div>
+  );
+};
 
 /** スマホの種類のラベル（左上の角から。M-LBL） */
 export const OsLabel: React.FC<{ os: "android" | "iphone"; style: Style }> = ({ os, style }) => {
@@ -193,10 +172,10 @@ export const OsLabel: React.FC<{ os: "android" | "iphone"; style: Style }> = ({ 
 };
 
 /** ナビゲーター（S6）。K4 の設定（穏やかで優しい男性）に合わせた見た目。参考元の人物とは違う（CHANNEL.navigator） */
-export const Navigator: React.FC<{ height: number }> = ({ height }) => {
+export const Navigator: React.FC<{ height: number; bottom: number }> = ({ height, bottom }) => {
   const n = CHANNEL.navigator;
   return (
-    <svg viewBox="0 0 200 260" style={{ position: "absolute", left: "8%", bottom: 0, height }}>
+    <svg viewBox="0 0 200 260" style={{ position: "absolute", left: "8%", bottom, height }}>
       {/* 体：キャメル色のカーディガンと、水色のシャツの襟 */}
       <path d="M22 260 Q24 172 100 166 Q176 172 178 260 Z" fill={n.cardigan} />
       <path d="M78 168 L100 230 L122 168 Z" fill={n.shirt} />
