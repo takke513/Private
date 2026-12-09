@@ -175,7 +175,7 @@ jobs:
           ffmpeg -loglevel error -i out/video.mp4 -vf "fps=1/2,scale=640:-1" -q:v 6 out/frames/f%03d.jpg
           for f in out/frames/*.jpg; do
             echo "FRAME-BEGIN $(basename "$f")"
-            base64 -w 0 "$f"; echo
+            base64 -w 4000 "$f"  # ログは1行約8KBで切れるので短く折り返す
             echo "FRAME-END"
           done
 
