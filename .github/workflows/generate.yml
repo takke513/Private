@@ -179,6 +179,45 @@ jobs:
             echo "FRAME-END"
           done
 
+      # 音声と長さの確認（毎回）。音量（ラウドネス）・無音の長さ・動画と音声の長さ・音割れの有無をログに出す。
+      - name: 音声と長さを確かめる
+        run: |
+          echo "== 長さ（動画／音声） =="
+          ffprobe -v error -show_entries stream=codec_type,duration -of csv=p=0 out/video.mp4
+          echo "== ラウドネス（EBU R128。YouTube は約 -14 LUFS に揃える） =="
+          ffmpeg -nostats -i out/video.mp4 -map 0:a -af ebur128=peak=true -f null - 2>&1 | sed -n '/Summary:/,$p'
+          echo "== 音量（平均・最大。最大が 0 dB なら音割れ） =="
+          ffmpeg -nostats -i out/video.mp4 -map 0:a -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume"
+          echo "== 1.5 秒以上の無音 =="
+          ffmpeg -nostats -i out/video.mp4 -map 0:a -af silencedetect=noise=-45dB:d=1.5 -f null - 2>&1 | grep -c silence_end || true
+          node -e '
+            const p=require("./public/plan.json");
+            const n=p.scenes.length, f=p.scenes.reduce((a,s)=>a+s.durationInFrames,0);
+            const per=p.scenes.map(s=>s.durationInFrames/p.fps), sub=p.scenes.map(s=>s.durationInFrames/p.fps/Math.max(1,s.subtitles.length));
+            console.log("== 字幕と場面 ==");
+            console.log("シーン",n,"／合計",(f/p.fps/60).toFixed(2),"分／1シーンの長さ 最短",Math.min(...per).toFixed(2),"秒・最長",Math.max(...per).toFixed(2),"秒");
+            console.log("字幕1枚あたりの表示時間 最短",Math.min(...sub).toFixed(2),"秒（1秒未満は読みにくい）／1秒未満の枚数",sub.filter(x=>x<1).length);
+            const chars=p.scenes.flatMap(s=>s.subtitles.map(c=>[...c].length/ (s.durationInFrames/p.fps/s.subtitles.length)));
+            console.log("字幕の読む速さ（字/秒）最大",Math.max(...chars).toFixed(1),"／10字/秒を超える枚数",chars.filter(x=>x>10).length);
+          '
+
+      # フル尺でも、代表のコマ（均等に16枚）をログに残す（Artifacts を開けない環境から表示を確かめるため）。
+      - name: 代表のコマをログに残す
+        if: ${{ inputs.max_sentences == '0' || inputs.max_sentences == '' || fromJSON(inputs.max_sentences) > 20 }}
+        run: |
+          mkdir -p out/rep
+          D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/video.mp4)
+          for i in $(seq 0 15); do
+            T=$(node -e "console.log(($D*($i+0.5)/16).toFixed(2))")
+            ffmpeg -loglevel error -ss "$T" -i out/video.mp4 -frames:v 1 -vf scale=640:-1 -q:v 6 "out/rep/r$(printf %02d $i).jpg"
+            echo "REP $i ${T}s"
+          done
+          for f in out/rep/*.jpg; do
+            echo "FRAME-BEGIN $(basename "$f")"
+            base64 -w 4000 "$f"
+            echo "FRAME-END"
+          done
+
       - uses: actions/upload-artifact@v4
         with:
           name: video
