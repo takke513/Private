@@ -45,6 +45,9 @@ export function toRenderPlan(plan: Plan): RenderPlan {
     let heading = s.heading ?? "";
     const visual = (s.visual ?? "").trim();
     if (heading && (isNarrationClip(heading, sentence) || heading.trim() === visual)) heading = "";
+    // 見出しの先頭の丸数字（①②③…）は、その文が「1つ目」「2つ目」などの区切りを言うときだけ残す（「①3つの確認」のような誤りを防ぐ）
+    const circled = heading.match(/^([①-⑨])\s*/);
+    if (circled && !/(\d|[一二三四五六七八九])つ目/.test(sentence)) heading = heading.slice(circled[0].length);
     const redWord = heading && s.redWord && heading.includes(s.redWord) ? s.redWord : "";
     const scene = s.scene === "S7" && !heading ? "S2" : s.scene;
     const r: RenderScene = {
