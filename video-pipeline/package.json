@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "finalize-cost": "tsx src/generator/finalize-cost.ts",
     "check": "tsx src/check/render-check.tsx",
-    "check:assets": "tsx src/generator/check-assets.ts"
+    "check:assets": "tsx src/generator/check-assets.ts",
+    "normalize-audio": "bash scripts/normalize-audio.sh out/video.mp4"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

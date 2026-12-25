@@ -14,6 +14,11 @@ Gist に置いた台本の URL を渡すと、1文ずつ画面を割り当て、
 
 BGM を入れたいときは `assets/bgm.mp3` を置く（使ってよい音源だけ）。
 
+## 人物の絵（水彩おさむの共通素材）
+- 画面に出る人物は、リポジトリ直下の **`shared_assets/osamu_watercolor/`** の水彩おさむだけ（S1＝think、S2＝point、S5＝serious、S6＝smile）。棒人間は 2026-12-24 に廃止。
+- `npm run generate` の最初に素材を検査し（`npm run check:assets` でも可）、足りなければお金がかかる処理の前に止まる。
+- 書き出しのあと、音量を YouTube の基準（約 -14 LUFS）に揃える（`npm run normalize-audio`）。そのあと Actions のログに「音声と長さを確かめる」（ラウドネス・音割れ・無音・字幕の表示時間）と、フル尺では「代表のコマ」（16枚）が出る。
+
 ## 費用（目安：20分程度の動画1本あたり600円）
 - 実行のたびに、**実行前の見積もり**と**実際に使った量・推定費用**が、実行結果の画面の Summary と、`plan.json` の `cost`／`cost.json` に残ります。
 - 見積もりや実績が目安を超えそうなときは、黄色い警告（目安の8割で注意、超えたら警告）が出ます。
@@ -39,7 +44,8 @@ npm run render                                 # out/video.mp4
 ## 中身
 ```
 src/generator/  台本の読み込み・文の分割（script.ts）、画面の割り当て（assign.ts）、
-                ナレーション（tts.ts）、K6 の読み込み（style.ts）、仮の値（provisional.ts）
+                ナレーション（tts.ts）、K6 の読み込み（style.ts）、仮の値（provisional.ts）、
+                水彩おさむの共通素材の検査と取り込み（assets.ts）
 src/remotion/   画面の描画（S1〜S7、字幕）
 src/channel.ts  チャンネルの設定
 docs/style-guide.md  作風と数値の扱い

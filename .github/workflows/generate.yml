@@ -162,6 +162,10 @@ jobs:
           npx remotion browser ensure
           npm run render
 
+      # 音量を YouTube の基準（約 -14 LUFS）に揃える。揃えないと -31 LUFS 前後と小さく、スマホで聞き取りにくい（2026-12-25 の実測）
+      - name: 音量を揃える
+        run: npm run normalize-audio
+
       - name: 費用をまとめる
         if: always()
         run: npm run finalize-cost
