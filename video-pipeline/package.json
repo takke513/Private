@@ -9,7 +9,8 @@
     "style": "tsx src/generator/style-cli.ts",
     "typecheck": "tsc --noEmit",
     "finalize-cost": "tsx src/generator/finalize-cost.ts",
-    "check": "tsx src/check/render-check.tsx"
+    "check": "tsx src/check/render-check.tsx",
+    "check:assets": "tsx src/generator/check-assets.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

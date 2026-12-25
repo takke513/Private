@@ -30,6 +30,8 @@ export type Plan = {
   height: number;
   bgm: string | null;
   assignedBy: "claude" | "rules" | "mixed";
+  /** 水彩おさむの共通素材（shared_assets/osamu_watercolor から写したもの） */
+  character: import("./assets.js").Character;
   /** 費用の見積もりと実績（npm run generate と finalize-cost が書き込む） */
   cost?: Record<string, unknown>;
   style: import("./style.js").Style;

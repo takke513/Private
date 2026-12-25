@@ -11,6 +11,7 @@
  */
 import type { Plan, PlanScene } from "../generator/types";
 import type { Style } from "../generator/style";
+import type { Character } from "../generator/assets";
 import { chunkSubtitle } from "../generator/subtitles";
 import { isNarrationClip } from "../generator/heading";
 
@@ -31,6 +32,8 @@ export type RenderPlan = {
   height: number;
   bgm: string | null;
   style: Style;
+  /** 水彩おさむ（共通素材）。棒人間は使わない */
+  character: Character;
   scenes: RenderScene[];
 };
 
@@ -59,5 +62,6 @@ export function toRenderPlan(plan: Plan): RenderPlan {
     }
     return r;
   });
-  return { fps: plan.fps, width: plan.width, height: plan.height, bgm: plan.bgm, style: plan.style, scenes };
+  if (!plan.character?.poses) throw new Error("plan.json に水彩おさむの素材（character）がありません。npm run generate で作り直してください");
+  return { fps: plan.fps, width: plan.width, height: plan.height, bgm: plan.bgm, style: plan.style, character: plan.character, scenes };
 }

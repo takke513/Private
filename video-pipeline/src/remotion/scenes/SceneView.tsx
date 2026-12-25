@@ -11,20 +11,25 @@ import type { Style } from "../../generator/style";
 import { CHANNEL } from "../../channel";
 import type { RenderScene } from "../render-data";
 import { HEADING_LINE, zones } from "../layout";
-import { Heading, Navigator, OsLabel, PhonePlaceholder, StickFigure } from "./parts";
+import type { Character } from "../../generator/assets";
+import { Heading, OsLabel, Osamu, PhonePlaceholder } from "./parts";
 
-export const SceneView: React.FC<{ scene: RenderScene; style: Style }> = ({ scene, style }) => {
+export const SceneView: React.FC<{ scene: RenderScene; style: Style; character: Character }> = ({ scene, style, character }) => {
   const z = zones(style);
   const H = style.height;
+  const W = style.width;
   const centerH = z.center.bottom - z.center.top;
   const figureBottom = H - z.center.bottom; // 絵の足もと＝中央のゾーンの下の端（字幕と重ならない）
+  const osamu = (pose: "smile" | "point" | "think" | "serious", centerX: number, maxWidth: number, height = centerH) => (
+    <Osamu character={character} pose={pose} centerX={centerX} bottom={figureBottom} height={height} maxWidth={maxWidth} width={W} />
+  );
 
   switch (scene.scene) {
     // S1 場面イラスト（明るい場面。M-LUMA-02 の明るさ）
     case "S1":
       return (
         <AbsoluteFill style={{ background: style.bg.brightScene }}>
-          <StickFigure height={centerH} x="50%" bottom={figureBottom} worried />
+          {osamu("think", 0.5, W * 0.6)}
         </AbsoluteFill>
       );
 
@@ -33,7 +38,7 @@ export const SceneView: React.FC<{ scene: RenderScene; style: Style }> = ({ scen
       return (
         <AbsoluteFill style={{ background: style.bg.diagram }}>
           <Heading text={scene.heading} redWord={scene.redWord} style={style} circle top={z.heading.top} />
-          <StickFigure height={centerH} x="30%" bottom={figureBottom} />
+          {osamu("point", 0.25, W * 0.45)}
         </AbsoluteFill>
       );
 
@@ -78,13 +83,7 @@ export const SceneView: React.FC<{ scene: RenderScene; style: Style }> = ({ scen
             inkHeight={style.danger.inkHeight}
             top={(style.danger.bandHeight - style.danger.inkHeight * HEADING_LINE) / 2}
           />
-          <StickFigure
-            height={H - figureBottom - Math.max(z.center.top, style.danger.bandHeight + z.gap)}
-            x="50%"
-            bottom={figureBottom}
-            color="#111111"
-            worried
-          />
+          {osamu("serious", 0.5, W * 0.6, H - figureBottom - Math.max(z.center.top, style.danger.bandHeight + z.gap))}
         </AbsoluteFill>
       );
 
@@ -92,11 +91,11 @@ export const SceneView: React.FC<{ scene: RenderScene; style: Style }> = ({ scen
     case "S6":
       return (
         <AbsoluteFill style={{ background: style.bg.navigator }}>
-          <Navigator height={centerH} bottom={figureBottom} />
+          {osamu("smile", 0.3, W * 0.5)}
           <div
             style={{
               position: "absolute",
-              left: "50%",
+              left: "58%",
               top: z.center.top + centerH / 2 - style.heading.inkHeight * 0.3,
               fontSize: style.heading.inkHeight * 0.6,
               lineHeight: 1,

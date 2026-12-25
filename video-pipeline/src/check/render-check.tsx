@@ -5,13 +5,17 @@
  * 2. 字幕が M-SUB-11 の字数以内で、句読点・小さい文字から始まらないこと
  * 3. 見出しがナレーションの切り抜きでなく、M-HEAD-07 の字数以内であること
  * 4. 上（見出し）・中央（絵・画面）・下（字幕）のゾーンが重なっていないこと、見出しが上のゾーンに収まること
+ * 5. 人物は水彩おさむの共通素材だけ：S1・S2・S5・S6 に水彩おさむの絵があり、その絵のファイルが public/ にあること。
+ *    コードで描いた絵（svg）や、棒人間の描画コードが残っていないこと
  */
 import fs from "node:fs";
+import path from "node:path";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Plan } from "../generator/types";
 import { toRenderPlan } from "../remotion/render-data";
 import { SceneView } from "../remotion/scenes/SceneView";
+import { ImageComponent } from "../remotion/scenes/parts";
 import { zones, overlaps, HEADING_LINE, circleExtra } from "../remotion/layout";
 import { badChunks } from "../generator/subtitles";
 import { isNarrationClip } from "../generator/heading";
@@ -29,6 +33,20 @@ if (overlaps(z.center, z.subtitle)) problems.push("中央のゾーンと字幕�
 if (overlaps(z.heading, z.subtitle)) problems.push("見出しのゾーンと字幕のゾーンが重なっています");
 if (style.danger.bandHeight > z.center.top) problems.push("怖い場面の白い帯が中央のゾーンにかかっています");
 
+// 5. 棒人間の描画コードが残っていないこと（src/ の中を調べる）
+const STICK = /StickFigure|characterFeature|scarf/;
+const walk = (d: string): string[] =>
+  fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+for (const f of walk(path.resolve("src"))) {
+  if (f.endsWith("render-check.tsx")) continue;
+  if (STICK.test(fs.readFileSync(f, "utf8"))) problems.push(`棒人間の描画コードが残っています: ${path.relative(process.cwd(), f)}`);
+}
+const publicDir = path.dirname(path.resolve(file));
+for (const [pose, rel] of Object.entries(r.character.poses)) {
+  if (!fs.existsSync(path.join(publicDir, rel))) problems.push(`水彩おさむの絵（${pose}）が ${path.join(publicDir, rel)} にありません`);
+}
+const WITH_OSAMU: Record<string, string> = { S1: "think", S2: "point", S5: "serious", S6: "smile" };
+
 const textOf = (html: string) => html.replace(/<[^>]+>/g, "\n").replace(/&amp;/g, "&");
 const counts: Record<string, number> = {};
 
@@ -36,7 +54,15 @@ r.scenes.forEach((rs, i) => {
   const src = plan.scenes[i];
   counts[rs.scene] = (counts[rs.scene] ?? 0) + 1;
   // 1. 画面に出る文字
-  const html = renderToStaticMarkup(<SceneView scene={rs} style={style} />);
+  const html = renderToStaticMarkup(
+    <ImageComponent.Provider value="img">
+      <SceneView scene={rs} style={style} character={r.character} />
+    </ImageComponent.Provider>,
+  );
+  // 5. 人物
+  if (/<svg/i.test(html)) problems.push(`文 ${i}（${rs.scene}）: コードで描いた絵（svg）が残っています`);
+  const pose = WITH_OSAMU[rs.scene];
+  if (pose && !html.includes(`data-osamu="${pose}"`)) problems.push(`文 ${i}（${rs.scene}）: 水彩おさむ（${pose}）が描かれていません`);
   const shown = textOf(html);
   if (/(絵|画面)\s*[：:]/.test(shown)) problems.push(`文 ${i}（${rs.scene}）: 「絵：」「画面：」が画面に出ています`);
   const visual = (src.visual ?? "").trim();
@@ -66,4 +92,4 @@ if (problems.length) {
   for (const p of problems.slice(0, 50)) console.error(`  - ${p}`);
   process.exit(1);
 }
-console.log("描画の検査: 問題なし（映像指示の文字なし・字幕の分け方OK・見出しの重複なし・ゾーンの重なりなし）");
+console.log("描画の検査: 問題なし（映像指示の文字なし・字幕の分け方OK・見出しの重複なし・ゾーンの重なりなし・人物は水彩おさむのみ）");

@@ -20,8 +20,6 @@ export const PROVISIONAL = {
   subtitleRadius: 0,
   /** 赤い丸（楕円）の線の太さ（K6 未測定）。押す場所の赤い四角の太さ（M-TAP-02）の何倍か */
   circleStrokeScale: 1.5,
-  /** 棒人間の大きさ（画面の高さに対する割合）（K6 未測定） */
-  characterHeightRatio: 0.55,
   /** 音声がないとき（ElevenLabs のキーがないとき）に、1分あたり何文字読む想定で無音を作るか（K4 の初期値と同じ） */
   mockCharsPerMinute: 350,
   /** ElevenLabs のモデル */

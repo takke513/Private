@@ -14,6 +14,7 @@ import { loadStyle } from "./style.js";
 import { assignScenes, uncachedForAssign, CLAUDE_MODEL, BATCH } from "./assign.js";
 import { narrate, uncachedForTts, TTS_MODEL } from "./tts.js";
 import { PROVISIONAL } from "./provisional.js";
+import { prepareOsamuAssets } from "./assets.js";
 import {
   CostTracker,
   estimateBefore,
@@ -56,8 +57,11 @@ async function main() {
   fs.rmSync(publicDir, { recursive: true, force: true });
   fs.mkdirSync(publicDir, { recursive: true });
 
-  console.log("1) K6 の実測値を読み込み");
+  console.log("1) K6 の実測値と、水彩おさむの共通素材を読み込み");
   const style = loadStyle();
+  // 素材が足りなければ、お金がかかる処理（Claude・ElevenLabs）の前に止める
+  const character = prepareOsamuAssets(publicDir);
+  console.log(`  ${character.name}: ${Object.keys(character.poses).join("・")}`);
 
   console.log("2) 台本を読み込み");
   const { title, text } = await fetchScript(source);
@@ -123,6 +127,7 @@ async function main() {
     height: style.height,
     bgm,
     assignedBy: by,
+    character,
     style,
     scenes: scenes.map((s, i) => ({
       ...s,

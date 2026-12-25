@@ -8,18 +8,13 @@ export const CHANNEL = {
   name: "今更聞けないおさむのスマホ教室",
   /** ナビゲーターの名前 */
   navigatorName: "おさむ",
-  /** 解説キャラクター（棒人間）の、自分だけの特徴（K5 第3章）。今は「マフラー」のみ対応 */
-  characterFeature: { kind: "scarf" as const, color: "#2E7D32" },
   /**
-   * ナビゲーターの見た目（S6）。K4 の「ナビゲーター（人物画）の見た目」と同じ設定：
-   * 60代前半の穏やかで優しい男性。白髪まじりの短い髪、丸い眼鏡、水色のシャツにキャメル色のカーディガン。
-   * 簡単な絵で描く（色は K6 の実測値ではなく、キャラクター設定の色）。
+   * 人物は、語り手おさむの水彩イラスト（共通素材）だけを使う。
+   * 素材の置き場所と表情の一覧：リポジトリ直下の shared_assets/osamu_watercolor（manifest.json が正）。
+   * 見た目は K4 の設定（60代前半の穏やかで優しい男性。白髪まじりの短い髪、丸い眼鏡、水色のシャツにキャメル色のカーディガン。水彩画風）。
+   * 棒人間・コードで描いた仮の人物は 2026-12-24 に廃止した。
    */
-  navigator: {
-    hair: "#9A9A9A", // 白髪まじり（灰色）
-    hairHighlight: "#E6E6E6", // 白髪の筋
-    shirt: "#A9CDE8", // 水色のシャツ
-    cardigan: "#B9875A", // キャメル色のカーディガン
-    glasses: true,
-  },
+  characterAssets: "shared_assets/osamu_watercolor",
+  /** 投稿ペース：週2本、火曜日と土曜日の 19:00（日本時間）。予定表は company/schedule/youtube_posting.md */
+  postingSchedule: { timeZone: "Asia/Tokyo", days: ["tue", "sat"], time: "19:00" },
 } as const;

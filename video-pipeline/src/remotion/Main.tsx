@@ -15,7 +15,7 @@ export const Main: React.FC<Plan> = (plan) => {
       <Series>
         {r.scenes.map((scene) => (
           <Series.Sequence key={scene.index} durationInFrames={scene.durationInFrames}>
-            <SceneView scene={scene} style={style} />
+            <SceneView scene={scene} style={style} character={r.character} />
             <Subtitle chunks={scene.subtitles} durationInFrames={scene.durationInFrames} style={style} />
             {scene.audio ? <Html5Audio src={staticFile(scene.audio)} /> : null}
           </Series.Sequence>

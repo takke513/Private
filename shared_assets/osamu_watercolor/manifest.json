@@ -1,0 +1,18 @@
+{
+  "name": "おさむ（水彩）",
+  "version": 1,
+  "description": "「今更聞けないおさむのスマホ教室」の語り手おさむの水彩イラスト。動画（video-pipeline）とサムネイルで共通に使う。",
+  "look": "60代前半の穏やかで優しい男性。白髪まじりの短い髪、目尻の下がったやわらかい笑顔、丸い眼鏡。水色のシャツに、キャメル色のカーディガン。水彩画風（K4 と同じ）",
+  "requirements": {
+    "format": "png",
+    "alpha": true,
+    "minHeight": 1200,
+    "note": "背景を透過した PNG。上半身〜腰まで。同じ1枚の絵から描き起こした表情違いで、タッチ・色・服装をそろえる。切り抜き画像・クリップアート・フリー素材は不可"
+  },
+  "poses": {
+    "smile": { "file": "osamu_smile.png", "use": "S6 ナビゲーター（挨拶・締め・ねぎらい）" },
+    "point": { "file": "osamu_point.png", "use": "S2 図解（画面の右側を指す）" },
+    "think": { "file": "osamu_think.png", "use": "S1 場面（『こんなこと、ありませんか』と問いかける）" },
+    "serious": { "file": "osamu_serious.png", "use": "S5 怖い場面（真剣な顔で注意する）" }
+  }
+}
